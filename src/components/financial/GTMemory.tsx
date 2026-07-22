@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
 import { useCalcStore } from "@/lib/store";
 import { formatIndianNumber } from "@/lib/utils";
 
@@ -26,9 +27,7 @@ export function GTMemory() {
       {/* Header */}
       <div>
         <h2 className="text-2xl font-bold text-white/90 flex items-center gap-3">
-          <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-lg font-bold">
-            GT
-          </span>
+          <ModuleIconBadge id="gt-memory" />
           Grand Total Memory
         </h2>
         <p className="mt-1 text-sm text-white/40">

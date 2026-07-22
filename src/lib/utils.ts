@@ -46,6 +46,27 @@ export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
+/**
+ * Reliably trigger a browser download for a Blob.
+ * The anchor must be attached to the DOM (Firefox/Safari won't fire the
+ * click otherwise) and the object URL must be revoked *after* the click,
+ * or the download can be cancelled before it starts.
+ */
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  requestAnimationFrame(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+}
+
 export function hapticFeedback(intensity: "light" | "medium" | "heavy") {
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
     const durations = { light: 10, medium: 25, heavy: 50 };

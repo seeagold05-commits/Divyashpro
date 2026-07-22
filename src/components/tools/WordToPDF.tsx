@@ -3,18 +3,22 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FileUploadZone } from "./FileUploadZone";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
+import { downloadBlob } from "@/lib/utils";
 
 export function WordToPDF() {
   const [files, setFiles] = useState<File[]>([]);
   const [processing, setProcessing] = useState(false);
   const [done, setDone] = useState(false);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleProcess = async () => {
     if (files.length === 0) return;
     setProcessing(true);
     setDone(false);
     setResultBlob(null);
+    setError(null);
 
     try {
       const file = files[0];
@@ -74,9 +78,7 @@ export function WordToPDF() {
       setDone(true);
     } catch (err) {
       console.error("Word to PDF conversion failed:", err);
-      // Fallback: download original file
-      setResultBlob(files[0]);
-      setDone(true);
+      setError("Conversion failed. Please upload a valid .docx file and try again.");
     } finally {
       setProcessing(false);
     }
@@ -85,12 +87,7 @@ export function WordToPDF() {
   const downloadResult = () => {
     if (!resultBlob) return;
     const originalName = files[0]?.name.replace(/\.[^.]+$/, "") || "document";
-    const url = URL.createObjectURL(resultBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${originalName}.pdf`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(resultBlob, `${originalName}.pdf`);
   };
 
   return (
@@ -100,12 +97,7 @@ export function WordToPDF() {
       className="glass-card p-8 space-y-6"
     >
       <div className="flex items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}
-        >
-          📝
-        </div>
+        <ModuleIconBadge id="word-to-pdf" />
         <div>
           <h2 className="text-xl font-bold text-white">Word to PDF</h2>
           <p className="text-xs text-white/40">Convert Word documents (.doc, .docx) to PDF format</p>
@@ -117,7 +109,7 @@ export function WordToPDF() {
         label="Upload Word document"
         sublabel="Supports .doc and .docx formats"
         icon={<span>📝</span>}
-        onFilesSelected={(f) => { setFiles(f); setDone(false); setResultBlob(null); }}
+        onFilesSelected={(f) => { setFiles(f); setDone(false); setResultBlob(null); setError(null); }}
       />
 
       <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
@@ -168,6 +160,10 @@ export function WordToPDF() {
           </motion.button>
         )}
       </div>
+
+      {error && (
+        <p className="text-sm text-red-400/90">{error}</p>
+      )}
 
       {processing && (
         <div className="space-y-2">

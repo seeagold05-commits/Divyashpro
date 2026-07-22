@@ -3,50 +3,39 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FileUploadZone } from "./FileUploadZone";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
+import { downloadBlob } from "@/lib/utils";
 
 export function PDFToExcel() {
   const [files, setFiles] = useState<File[]>([]);
   const [processing, setProcessing] = useState(false);
   const [done, setDone] = useState(false);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleProcess = async () => {
     if (files.length === 0) return;
     setProcessing(true);
     setDone(false);
     setResultBlob(null);
+    setError(null);
 
     try {
       const file = files[0];
       const arrayBuffer = await file.arrayBuffer();
 
-      // Extract text lines from PDF using pdf-lib
-      const { PDFDocument } = await import("pdf-lib");
-      const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
-      const pages = pdfDoc.getPages();
+      // Extract tabular data from PDF with pdfjs (position-aware columns)
+      const { extractPdfTable } = await import("@/lib/pdf-extract");
+      const allRows = await extractPdfTable(arrayBuffer.slice(0));
 
       const XLSX = await import("xlsx");
       const workbook = XLSX.utils.book_new();
 
-      // Extract text content from each page
-      const allRows: string[][] = [];
-      for (let i = 0; i < pages.length; i++) {
-        const page = pages[i];
-        // pdf-lib doesn't have built-in text extraction, so we parse the raw content
-        const textContent = await extractTextFromPage(page);
-        const lines = textContent.split("\n").filter((l) => l.trim());
-        for (const line of lines) {
-          // Split by multiple spaces or tabs to detect columns
-          const cells = line.split(/\s{2,}|\t/).map((c) => c.trim()).filter(Boolean);
-          if (cells.length > 0) allRows.push(cells);
-        }
-      }
+      const rows = allRows.length > 0
+        ? allRows
+        : [["No selectable text/tables found. This PDF may contain only scanned images."]];
 
-      if (allRows.length === 0) {
-        allRows.push(["PDF content could not be extracted as tabular data"]);
-      }
-
-      const worksheet = XLSX.utils.aoa_to_sheet(allRows);
+      const worksheet = XLSX.utils.aoa_to_sheet(rows);
       XLSX.utils.book_append_sheet(workbook, worksheet, "Sheet1");
 
       const xlsxBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
@@ -57,6 +46,7 @@ export function PDFToExcel() {
       setDone(true);
     } catch (err) {
       console.error("PDF to Excel conversion failed:", err);
+      setError("Extraction failed. Please make sure the file is a valid PDF and try again.");
     } finally {
       setProcessing(false);
     }
@@ -65,12 +55,7 @@ export function PDFToExcel() {
   const downloadResult = () => {
     if (!resultBlob) return;
     const originalName = files[0]?.name.replace(/\.pdf$/i, "") || "document";
-    const url = URL.createObjectURL(resultBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${originalName}.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(resultBlob, `${originalName}.xlsx`);
   };
 
   return (
@@ -80,12 +65,7 @@ export function PDFToExcel() {
       className="glass-card p-8 space-y-6"
     >
       <div className="flex items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}
-        >
-          📋
-        </div>
+        <ModuleIconBadge id="pdf-to-excel" />
         <div>
           <h2 className="text-xl font-bold text-white">PDF to Excel</h2>
           <p className="text-xs text-white/40">Extract tables from PDF into editable spreadsheets</p>
@@ -97,7 +77,7 @@ export function PDFToExcel() {
         label="Upload PDF with tables"
         sublabel="Best results with structured/tabular PDFs"
         icon={<span>📋</span>}
-        onFilesSelected={(f) => { setFiles(f); setDone(false); setResultBlob(null); }}
+        onFilesSelected={(f) => { setFiles(f); setDone(false); setResultBlob(null); setError(null); }}
       />
 
       <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
@@ -155,6 +135,10 @@ export function PDFToExcel() {
         )}
       </div>
 
+      {error && (
+        <p className="text-sm text-red-400/90">{error}</p>
+      )}
+
       {processing && (
         <div className="space-y-2">
           <div className="flex justify-between text-xs text-white/40">
@@ -173,33 +157,4 @@ export function PDFToExcel() {
       )}
     </motion.div>
   );
-}
-
-// Helper: extract visible text from a PDF page using content stream parsing
-async function extractTextFromPage(page: any): Promise<string> {
-  try {
-    const content = page.node.Contents();
-    if (!content) return "";
-
-    let stream: Uint8Array | undefined;
-    if (typeof content.decodeStream === "function") {
-      stream = content.decodeStream();
-    } else if (typeof content.decode === "function") {
-      stream = content.decode();
-    }
-
-    if (!stream) return "";
-
-    const text = new TextDecoder("latin1").decode(stream);
-    // Extract text between parentheses in PDF content stream (Tj/TJ operators)
-    const matches: string[] = [];
-    const regex = /\(([^)]*)\)/g;
-    let m;
-    while ((m = regex.exec(text)) !== null) {
-      matches.push(m[1]);
-    }
-    return matches.join(" ");
-  } catch {
-    return "";
-  }
 }

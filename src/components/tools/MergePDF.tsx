@@ -1,12 +1,23 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import { FileUploadZone } from "./FileUploadZone";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
+import { downloadBlob } from "@/lib/utils";
+import { describePdfProcessingError } from "@/lib/pdf-render";
 
 interface PDFFile {
   file: File;
   id: string;
+}
+
+function FilesIcon({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7h8M8 11h8M8 15h5M6 3h9l3 3v13a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2z" />
+    </svg>
+  );
 }
 
 export function MergePDF() {
@@ -15,21 +26,27 @@ export function MergePDF() {
   const [done, setDone] = useState(false);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleFilesSelected = useCallback((files: File[]) => {
-    const newPdfFiles = files.map((f) => ({
-      file: f,
-      id: `${f.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    }));
-    setPdfFiles((prev) => [...prev, ...newPdfFiles]);
+  const resetResult = () => {
     setDone(false);
     setResultBlob(null);
+    setError(null);
+  };
+
+  const handleFilesSelected = useCallback((files: File[]) => {
+    const newPdfFiles = files.map((file) => ({
+      file,
+      id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    }));
+
+    setPdfFiles((prev) => [...prev, ...newPdfFiles]);
+    resetResult();
   }, []);
 
   const removeFile = (id: string) => {
-    setPdfFiles((prev) => prev.filter((p) => p.id !== id));
-    setDone(false);
-    setResultBlob(null);
+    setPdfFiles((prev) => prev.filter((entry) => entry.id !== id));
+    resetResult();
   };
 
   const moveFile = (fromIdx: number, toIdx: number) => {
@@ -37,13 +54,14 @@ export function MergePDF() {
     const [moved] = updated.splice(fromIdx, 1);
     updated.splice(toIdx, 0, moved);
     setPdfFiles(updated);
+    resetResult();
   };
 
   const handleProcess = async () => {
     if (pdfFiles.length < 2) return;
+
     setProcessing(true);
-    setDone(false);
-    setResultBlob(null);
+    resetResult();
 
     try {
       const { PDFDocument } = await import("pdf-lib");
@@ -62,6 +80,7 @@ export function MergePDF() {
       setDone(true);
     } catch (err) {
       console.error("Merge failed:", err);
+      setError(describePdfProcessingError(err, "Failed to merge PDFs. Please check that every file is a valid, unlocked PDF."));
     } finally {
       setProcessing(false);
     }
@@ -69,12 +88,7 @@ export function MergePDF() {
 
   const downloadResult = () => {
     if (!resultBlob) return;
-    const url = URL.createObjectURL(resultBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "merged.pdf";
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(resultBlob, "merged.pdf");
   };
 
   return (
@@ -84,12 +98,7 @@ export function MergePDF() {
       className="glass-card p-8 space-y-6"
     >
       <div className="flex items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}
-        >
-          📑
-        </div>
+        <ModuleIconBadge id="merge-pdf" />
         <div>
           <h2 className="text-xl font-bold text-white">Merge PDF</h2>
           <p className="text-xs text-white/40">Combine multiple PDFs into a single document</p>
@@ -100,16 +109,14 @@ export function MergePDF() {
         accept=".pdf"
         multiple
         label="Upload PDFs to merge"
-        sublabel="Add 2 or more PDFs — drag to reorder below"
-        icon={<span>📑</span>}
+        sublabel="Add 2 or more PDFs and drag to reorder below"
+        icon={<FilesIcon className="w-6 h-6 text-white" />}
         onFilesSelected={handleFilesSelected}
       />
 
       {pdfFiles.length > 0 && (
         <div className="space-y-3">
-          <p className="text-sm font-medium text-white/60">
-            File Order ({pdfFiles.length} files)
-          </p>
+          <p className="text-sm font-medium text-white/60">File Order ({pdfFiles.length} files)</p>
           <div className="space-y-2">
             {pdfFiles.map((pdf, index) => (
               <motion.div
@@ -117,7 +124,7 @@ export function MergePDF() {
                 layout
                 draggable
                 onDragStart={() => setDraggedIdx(index)}
-                onDragOver={(e) => e.preventDefault()}
+                onDragOver={(event) => event.preventDefault()}
                 onDrop={() => {
                   if (draggedIdx !== null && draggedIdx !== index) {
                     moveFile(draggedIdx, index);
@@ -138,8 +145,10 @@ export function MergePDF() {
                   <p className="text-sm text-white/80 truncate">{pdf.file.name}</p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => removeFile(pdf.id)}
                   className="text-white/30 hover:text-red-400 transition-colors p-1"
+                  aria-label={`Remove ${pdf.file.name}`}
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -151,8 +160,9 @@ export function MergePDF() {
         </div>
       )}
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <button
+          type="button"
           onClick={handleProcess}
           disabled={pdfFiles.length < 2 || processing}
           className="accent-btn flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -169,6 +179,7 @@ export function MergePDF() {
 
         {done && resultBlob && (
           <motion.button
+            type="button"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             onClick={downloadResult}
@@ -181,6 +192,8 @@ export function MergePDF() {
           </motion.button>
         )}
       </div>
+
+      {error && <p className="text-sm text-red-400/90">{error}</p>}
 
       {processing && (
         <div className="space-y-2">

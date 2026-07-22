@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileUploadZone } from "./FileUploadZone";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
+import { downloadBlob } from "@/lib/utils";
+import { describePdfProcessingError, rebuildPdfFromRenderedPages } from "@/lib/pdf-render";
 
 export function UnlockPDF() {
   const [files, setFiles] = useState<File[]>([]);
@@ -25,18 +28,18 @@ export function UnlockPDF() {
     setResultBlob(null);
 
     try {
-      const { PDFDocument } = await import("pdf-lib");
       const arrayBuffer = await files[0].arrayBuffer();
-      const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
-
-      // Re-save without encryption
-      const savedBytes = await pdfDoc.save();
-      const blob = new Blob([savedBytes as unknown as ArrayBuffer], { type: "application/pdf" });
+      const blob = await rebuildPdfFromRenderedPages(arrayBuffer, {
+        password,
+        scale: 1.6,
+        imageType: "jpeg",
+        quality: 0.86,
+      });
       setResultBlob(blob);
       setDone(true);
     } catch (err) {
       console.error("Unlock failed:", err);
-      setError("Failed to unlock PDF. Please check the password and try again.");
+      setError(describePdfProcessingError(err, "Failed to unlock PDF. Please check the password and try again."));
     } finally {
       setProcessing(false);
     }
@@ -45,12 +48,7 @@ export function UnlockPDF() {
   const downloadResult = () => {
     if (!resultBlob) return;
     const originalName = files[0]?.name.replace(/\.pdf$/i, "") || "document";
-    const url = URL.createObjectURL(resultBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${originalName}-unlocked.pdf`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(resultBlob, `${originalName}-unlocked.pdf`);
   };
 
   const handleFilesSelected = (selected: File[]) => {
@@ -68,17 +66,10 @@ export function UnlockPDF() {
     >
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}
-        >
-          <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-          </svg>
-        </div>
+        <ModuleIconBadge id="unlock-pdf" />
         <div>
           <h2 className="text-xl font-bold text-white">Unlock PDF</h2>
-          <p className="text-xs text-white/40">Remove password protection from PDF files</p>
+          <p className="text-xs text-white/40">Open password-protected PDFs and rebuild an unlocked copy</p>
         </div>
       </div>
 
@@ -178,7 +169,7 @@ export function UnlockPDF() {
               </div>
               <div>
                 <p className="text-xs text-white/50 leading-relaxed">
-                  You must know the password to unlock the PDF. This tool removes password protection so you can freely access, edit, and print the document.
+                  You must know the password to unlock the PDF. The output is rebuilt as an unlocked PDF so it can be opened without a password.
                 </p>
               </div>
             </div>
@@ -228,7 +219,7 @@ export function UnlockPDF() {
         <div className="space-y-2">
           <div className="flex justify-between text-xs text-white/40">
             <span>Removing password protection...</span>
-            <span>Decrypting</span>
+            <span>Rebuilding</span>
           </div>
           <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden">
             <motion.div
@@ -259,7 +250,7 @@ export function UnlockPDF() {
             <div>
               <p className="text-sm font-semibold text-emerald-400">PDF Unlocked Successfully</p>
               <p className="text-xs text-white/40 mt-0.5">
-                Password protection has been removed. The file is now accessible without a password.
+                Password protection has been removed. The rebuilt file opens without a password.
               </p>
             </div>
           </motion.div>

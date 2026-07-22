@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileUploadZone } from "./FileUploadZone";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
 
 type OutputFormat = "jpeg" | "png" | "webp";
 
@@ -143,14 +144,7 @@ export function CompressImage() {
     >
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}
-        >
-          <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </div>
+        <ModuleIconBadge id="compress-image" />
         <div>
           <h2 className="text-xl font-bold text-white">Compress Image</h2>
           <p className="text-xs text-white/40">Reduce image file size with adjustable quality &amp; format</p>

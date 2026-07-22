@@ -3,3 +3,12 @@ node_modules/
 out/
 build/
 .env
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Temp / scratch files
+_tmp_*
+
+# Editor / tooling local config
+.claude/

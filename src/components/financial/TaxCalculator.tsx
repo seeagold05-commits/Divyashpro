@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
 import { compareTaxRegimes, NEW_REGIME_SLABS, OLD_REGIME_SLABS } from "@/lib/tax-engine";
 import { formatIndianNumber } from "@/lib/utils";
 import type { TaxInput, TaxRegime, TaxSlab } from "@/types";
@@ -46,10 +47,7 @@ export function TaxCalculator() {
       className="space-y-6"
     >
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}>
-          📊
-        </div>
+        <ModuleIconBadge id="income-tax" />
         <div>
           <h2 className="text-xl font-bold text-white">2026 Tax Planner</h2>
           <p className="text-xs text-white/40">AY 2026-27 • New Regime Slabs Updated</p>

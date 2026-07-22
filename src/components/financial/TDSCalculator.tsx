@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
 import { TDS_SECTIONS, calculateTDS } from "@/lib/tds-engine";
 import { formatIndianNumber } from "@/lib/utils";
 import type { TDSSection, TDSResult } from "@/types";
@@ -24,9 +25,7 @@ export function TDSCalculator() {
       {/* Header */}
       <div>
         <h2 className="text-2xl font-bold text-white/90 flex items-center gap-3">
-          <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-lg">
-            %
-          </span>
+          <ModuleIconBadge id="tds-tcs" />
           TDS Calculator
         </h2>
         <p className="mt-1 text-sm text-white/40">

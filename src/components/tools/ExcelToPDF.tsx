@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FileUploadZone } from "./FileUploadZone";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
+import { downloadBlob } from "@/lib/utils";
 
 export function ExcelToPDF() {
   const [files, setFiles] = useState<File[]>([]);
@@ -10,12 +12,14 @@ export function ExcelToPDF() {
   const [done, setDone] = useState(false);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("landscape");
+  const [error, setError] = useState<string | null>(null);
 
   const handleProcess = async () => {
     if (files.length === 0) return;
     setProcessing(true);
     setDone(false);
     setResultBlob(null);
+    setError(null);
 
     try {
       const XLSX = await import("xlsx");
@@ -28,6 +32,7 @@ export function ExcelToPDF() {
       const data: string[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
 
       if (data.length === 0) {
+        setError("The spreadsheet appears to be empty.");
         setProcessing(false);
         return;
       }
@@ -106,6 +111,7 @@ export function ExcelToPDF() {
       setDone(true);
     } catch (err) {
       console.error("Excel to PDF conversion failed:", err);
+      setError("Conversion failed. Please upload a valid .xlsx, .xls or .csv file.");
     } finally {
       setProcessing(false);
     }
@@ -114,12 +120,7 @@ export function ExcelToPDF() {
   const downloadResult = () => {
     if (!resultBlob) return;
     const originalName = files[0]?.name.replace(/\.[^.]+$/, "") || "spreadsheet";
-    const url = URL.createObjectURL(resultBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${originalName}.pdf`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(resultBlob, `${originalName}.pdf`);
   };
 
   return (
@@ -129,12 +130,7 @@ export function ExcelToPDF() {
       className="glass-card p-8 space-y-6"
     >
       <div className="flex items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}
-        >
-          📊
-        </div>
+        <ModuleIconBadge id="excel-to-pdf" />
         <div>
           <h2 className="text-xl font-bold text-white">Excel to PDF</h2>
           <p className="text-xs text-white/40">Convert spreadsheets to PDF — ideal for CA reports &amp; balance sheets</p>
@@ -146,7 +142,7 @@ export function ExcelToPDF() {
         label="Upload Excel or CSV file"
         sublabel="Supports .xls, .xlsx, and .csv formats"
         icon={<span>📊</span>}
-        onFilesSelected={(f) => { setFiles(f); setDone(false); setResultBlob(null); }}
+        onFilesSelected={(f) => { setFiles(f); setDone(false); setResultBlob(null); setError(null); }}
       />
 
       <div className="space-y-3">
@@ -224,6 +220,10 @@ export function ExcelToPDF() {
           </motion.button>
         )}
       </div>
+
+      {error && (
+        <p className="text-sm text-red-400/90">{error}</p>
+      )}
 
       {processing && (
         <div className="space-y-2">

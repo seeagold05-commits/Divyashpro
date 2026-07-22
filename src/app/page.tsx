@@ -84,7 +84,7 @@ export default function Home() {
               <span className="text-white/90">Pro</span>
             </h1>
             <p className="mt-1 text-sm text-white/40 tracking-wide">
-              {persona === "ca" ? "Finance & Audit Intelligence" : "PDF & Office Utility Suite"}
+              {persona === "ca" ? "Finance & Audit Intelligence" : "Document Toolkit - PDF, Office & Image Utilities"}
             </p>
           </div>
 
@@ -102,7 +102,7 @@ export default function Home() {
                 onClick={() => setPersona("tools")}
                 className={`persona-toggle-label ${persona === "tools" ? "text-white" : "text-white/40"}`}
               >
-                Engineer Tools
+                Document Toolkit
               </button>
             </div>
           </div>

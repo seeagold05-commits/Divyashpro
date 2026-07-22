@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
 import { calculateBreakEven } from "@/lib/share-engine";
 import { formatIndianNumber, hapticFeedback } from "@/lib/utils";
 import type { ShareResult } from "@/types";
@@ -22,9 +23,7 @@ export function ShareCalculator() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-white/90 flex items-center gap-3">
-          <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-600 text-lg">
-            📈
-          </span>
+          <ModuleIconBadge id="share-market" />
           Share Market Break-Even
         </h2>
         <p className="mt-1 text-sm text-white/40">

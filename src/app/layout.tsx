@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DivyashPro — CA & Utility Tools Suite",
+  title: "DivyashPro - CA & Document Toolkit",
   description:
-    "High-performance dual-persona suite for Chartered Accountants. Professional CA tools with PDF & Office utility tools.",
+    "High-performance dual-persona suite. Professional CA Tools plus a Document Toolkit for PDF, Office, and image utilities.",
 };
 
 export default function RootLayout({

@@ -1,8 +1,12 @@
 {
-  "name": "pawan-pro",
+  "name": "divyashpro",
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "copy-pdf-worker": "node scripts/copy-pdf-worker.js",
+    "predev": "node scripts/copy-pdf-worker.js",
+    "prebuild": "node scripts/copy-pdf-worker.js",
+    "postinstall": "node scripts/copy-pdf-worker.js",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -23,6 +27,7 @@
     "mathjs": "^15.1.1",
     "next": "^14.2.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.7.76",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "tailwind-merge": "^2.3.0",

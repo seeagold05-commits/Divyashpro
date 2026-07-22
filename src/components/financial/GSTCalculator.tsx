@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
 import { calculateGST, reverseGST, calculateAllSlabs } from "@/lib/gst-engine";
 import { formatIndianNumber } from "@/lib/utils";
 import type { GSTRate, GSTDirection, GSTResult } from "@/types";
@@ -47,10 +48,7 @@ export function GSTCalculator() {
       className="space-y-6"
     >
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}>
-          ₹
-        </div>
+        <ModuleIconBadge id="gst" />
         <div>
           <h2 className="text-xl font-bold text-white">Smart GST Pro</h2>
           <p className="text-xs text-white/40">Forward, Reverse & Multi-Slab Comparison</p>

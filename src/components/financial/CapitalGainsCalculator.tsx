@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
 import { calculateCapitalGains } from "@/lib/capital-gains-engine";
 import { formatIndianNumber } from "@/lib/utils";
 import type { CapitalGainsInput, CapitalGainsResult } from "@/types";
@@ -50,9 +51,7 @@ export function CapitalGainsCalculator() {
       {/* Header */}
       <div>
         <h2 className="text-2xl font-bold text-white/90 flex items-center gap-3">
-          <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-lg">
-            CG
-          </span>
+          <ModuleIconBadge id="capital-gains" />
           Capital Gains Calculator
         </h2>
         <p className="mt-1 text-sm text-white/40">

@@ -3,47 +3,46 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FileUploadZone } from "./FileUploadZone";
+import { ModuleIconBadge } from "@/components/dashboard/ModuleIcons";
+import { downloadBlob } from "@/lib/utils";
 
 export function PDFToWord() {
   const [files, setFiles] = useState<File[]>([]);
   const [processing, setProcessing] = useState(false);
   const [done, setDone] = useState(false);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleProcess = async () => {
     if (files.length === 0) return;
     setProcessing(true);
     setDone(false);
     setResultBlob(null);
+    setError(null);
 
     try {
       const file = files[0];
       const arrayBuffer = await file.arrayBuffer();
 
-      // Extract text from PDF
-      const { PDFDocument } = await import("pdf-lib");
-      const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
-      const pages = pdfDoc.getPages();
+      // Extract text from PDF with pdfjs (reliable, font-aware)
+      const { extractPdfLines } = await import("@/lib/pdf-extract");
+      const lines = await extractPdfLines(arrayBuffer.slice(0));
 
-      let allText = "";
-      for (const page of pages) {
-        const text = await extractTextFromPage(page);
-        if (text.trim()) {
-          allText += text + "\n\n";
-        }
-      }
-
-      if (!allText.trim()) {
-        allText = "Text could not be extracted from this PDF. The PDF may contain scanned images instead of text content.";
-      }
+      const hasText = lines.some((l) => l.trim() !== "");
+      const contentLines = hasText
+        ? lines
+        : ["Text could not be extracted from this PDF. It may contain only scanned images (no selectable text)."];
 
       // Create a simple .docx using a minimal Open XML structure
       const JSZip = (await import("jszip")).default;
       const zip = new JSZip();
 
-      // Build paragraphs XML
-      const paragraphs = allText.split("\n").map((line) => {
-        const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      // Build paragraphs XML — one paragraph per extracted line
+      const paragraphs = contentLines.map((line) => {
+        const escaped = line
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
         return `<w:p><w:r><w:t xml:space="preserve">${escaped}</w:t></w:r></w:p>`;
       }).join("");
 
@@ -92,6 +91,7 @@ export function PDFToWord() {
       setDone(true);
     } catch (err) {
       console.error("PDF to Word conversion failed:", err);
+      setError("Conversion failed. Please make sure the file is a valid PDF and try again.");
     } finally {
       setProcessing(false);
     }
@@ -100,12 +100,7 @@ export function PDFToWord() {
   const downloadResult = () => {
     if (!resultBlob) return;
     const originalName = files[0]?.name.replace(/\.pdf$/i, "") || "document";
-    const url = URL.createObjectURL(resultBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${originalName}.docx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(resultBlob, `${originalName}.docx`);
   };
 
   return (
@@ -115,12 +110,7 @@ export function PDFToWord() {
       className="glass-card p-8 space-y-6"
     >
       <div className="flex items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-          style={{ background: "var(--accent-gradient)" }}
-        >
-          📄
-        </div>
+        <ModuleIconBadge id="pdf-to-word" />
         <div>
           <h2 className="text-xl font-bold text-white">PDF to Word</h2>
           <p className="text-xs text-white/40">Convert PDF files to editable Word documents</p>
@@ -132,7 +122,7 @@ export function PDFToWord() {
         label="Upload PDF to convert"
         sublabel="Output format: .docx"
         icon={<span>📄</span>}
-        onFilesSelected={(f) => { setFiles(f); setDone(false); setResultBlob(null); }}
+        onFilesSelected={(f) => { setFiles(f); setDone(false); setResultBlob(null); setError(null); }}
       />
 
       <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
@@ -180,6 +170,10 @@ export function PDFToWord() {
         )}
       </div>
 
+      {error && (
+        <p className="text-sm text-red-400/90">{error}</p>
+      )}
+
       {processing && (
         <div className="space-y-2">
           <div className="flex justify-between text-xs text-white/40">
@@ -198,32 +192,4 @@ export function PDFToWord() {
       )}
     </motion.div>
   );
-}
-
-// Helper: extract visible text from a PDF page
-async function extractTextFromPage(page: any): Promise<string> {
-  try {
-    const content = page.node.Contents();
-    if (!content) return "";
-
-    let stream: Uint8Array | undefined;
-    if (typeof content.decodeStream === "function") {
-      stream = content.decodeStream();
-    } else if (typeof content.decode === "function") {
-      stream = content.decode();
-    }
-
-    if (!stream) return "";
-
-    const text = new TextDecoder("latin1").decode(stream);
-    const matches: string[] = [];
-    const regex = /\(([^)]*)\)/g;
-    let m;
-    while ((m = regex.exec(text)) !== null) {
-      matches.push(m[1]);
-    }
-    return matches.join(" ");
-  } catch {
-    return "";
-  }
 }
